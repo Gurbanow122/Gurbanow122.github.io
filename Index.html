@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bazar dükany</title>
+<meta name="claude:search" content="Türkmen dilindäki onlaýn dükan nusgasy. Harytlary gözlemek, bölüm boýunça saýlamak, sebede goşmak we sargyt tekstini taýýarlamak bolýar.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap');
+:root{color-scheme:light;--bg:#eef1fb;--card:#fff;--ink:#15163a;--blue:#3538cd;--lime:#d8f34e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10112a;--card:#1c1e40;--ink:#eef0ff}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10112a;--card:#1c1e40;--ink:#eef0ff}
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
+.wrap{max-width:960px;margin:auto;padding:16px}
+header{background:var(--blue);color:#fff;border-radius:0 0 48px 0;padding:20px 0}
+h1{font-size:clamp(2.4rem,11vw,5rem);font-weight:800;line-height:1}
+input,button,textarea{font:inherit;border-radius:99px;border:2px solid var(--blue);padding:10px 16px;background:var(--card);color:var(--ink)}
+header input{width:100%;max-width:420px;border-color:var(--lime);margin-top:16px}
+button{cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lime)}
+.on,.add{background:var(--lime);border-color:var(--lime);color:#15163a}
+#cats{display:flex;flex-wrap:wrap;gap:8px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:8px}
+.item{background:var(--card);border-radius:24px 24px 6px 24px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.pic{font-size:4rem;text-align:center;background:var(--bg);border-radius:50%;aspect-ratio:1;display:grid;place-items:center}
+.price{font-size:1.3rem;font-weight:800;margin-top:auto}
+#cart{background:var(--card);border-radius:24px;padding:20px;margin-top:20px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+textarea{width:100%;border-radius:16px;margin-top:12px}
+#go{position:fixed;right:14px;bottom:14px;margin-bottom:env(safe-area-inset-bottom,0px);background:var(--blue);color:#fff}
+main{padding-bottom:70px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Bazar</h1><p>Gerek zadyňy saýla, sargyt et.</p><input id="q" type="search" placeholder="Haryt gözle" aria-label="Haryt gözle"></div></header>
+<main class="wrap">
+<div id="cats"></div>
+<div id="grid"></div>
+<section id="cart"><h2>Sebet</h2><div id="lines"></div><p class="price" id="total"></p><button class="add" id="order">Sargyt tekstini taýýarla</button><textarea id="text" rows="5" hidden readonly aria-label="Sargyt teksti"></textarea></section>
+</main>
+<button id="go">Sebet: 0</button>
+<script>
+const $=id=>document.getElementById(id);
+// Harytlary şu ýerde üýtget: [belgi, at, baha, bölüm]
+const P=[['🎧','Nauşnik',120,'Tehnika'],['⌚','Akylly sagat',350,'Tehnika'],['🔋','Powerbank',180,'Tehnika'],['👟','Krossowka',420,'Egin-eşik'],['🧢','Kepka',60,'Egin-eşik'],['🎒','Sumka',210,'Egin-eşik'],['☕','Käse',35,'Öý'],['💡','Stol çyrasy',95,'Öý']];
+let cat='Hemmesi',cart={};
+try{const s=JSON.parse(localStorage.getItem('cart'))||{};for(const k in s)if(P[k])cart[k]=s[k]}catch(e){}
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,cls,fn){const b=el('button',text,cls);b.onclick=fn;return b}
+function grid(){
+$('cats').replaceChildren(...['Hemmesi',...new Set(P.map(p=>p[3]))].map(c=>btn(c,c===cat?'on':'',()=>{cat=c;grid()})));
+const q=$('q').value.toLowerCase();
+const list=P.map((p,i)=>[p,i]).filter(([p])=>(cat==='Hemmesi'||p[3]===cat)&&p[1].toLowerCase().includes(q));
+$('grid').replaceChildren(...list.map(([p,i])=>{const d=el('div','','item');d.append(el('div',p[0],'pic'),el('strong',p[1]),el('p',p[2]+' TMT','price'),btn('Sebede goş','add',()=>change(i,1)));return d}));
+if(!list.length)$('grid').append(el('p','Haryt tapylmady. Başga söz ýaz.'))}
+function change(i,n){cart[i]=(cart[i]||0)+n;if(cart[i]<1)delete cart[i];$('text').hidden=true;draw()}
+function sum(){return Object.entries(cart).reduce((s,[i,n])=>s+P[i][2]*n,0)}
+function draw(){
+$('lines').replaceChildren(...Object.entries(cart).map(([i,n])=>{const r=el('div','','line'),c=el('span','');c.append(btn('−','',()=>change(i,-1)),' '+n+' ',btn('+','',()=>change(i,1)));r.append(el('span',P[i][1]),c);return r}));
+const count=Object.values(cart).reduce((a,b)=>a+b,0);
+$('total').textContent=count?'Jemi: '+sum()+' TMT':'Sebet boş.';
+$('order').hidden=!count;$('go').textContent='Sebet: '+count;
+try{localStorage.setItem('cart',JSON.stringify(cart))}catch(e){}}
+$('order').onclick=()=>{const t=$('text');t.value='Sargyt:\n'+Object.entries(cart).map(([i,n])=>P[i][1]+' × '+n).join('\n')+'\nJemi: '+sum()+' TMT';t.hidden=false;t.select()};
+$('go').onclick=()=>$('cart').scrollIntoView({behavior:'smooth'});
+$('q').oninput=grid;
+grid();draw();
+</script>
+</body>
+</html>
